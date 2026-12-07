@@ -90,6 +90,30 @@ def fare(df):
     print(rate_table(df, "Fare_band").reindex(["Low", "Mid-low", "Mid-high", "High"]))
 
 
+def fare_outliers(df):
+    # IQR rule: anything above Q3 + 1.5*IQR counts as an outlier
+    q1 = df["Fare"].quantile(0.25)
+    q3 = df["Fare"].quantile(0.75)
+    iqr = q3 - q1
+    upper = q3 + 1.5 * iqr
+    out = df[df["Fare"] > upper]
+
+    print(f"Q1 = {q1:.2f}, Q3 = {q3:.2f}, IQR = {iqr:.2f}, upper limit = {upper:.2f}")
+    print(f"fare outliers: {len(out)} of {len(df)} passengers")
+    print("outliers by class:")
+    print(out["Pclass"].value_counts().sort_index())
+    print("survival rate - outliers:", round(out["Survived"].mean(), 3),
+          "| everyone else:", round(df[df["Fare"] <= upper]["Survived"].mean(), 3))
+    # these are real expensive tickets (mostly 1st class), not data errors,
+    # so I'm keeping them. removing them would delete half of 1st class.
+
+    sns.boxplot(data=df, x="Fare")
+    plt.axvline(upper, color="red", linestyle="--", linewidth=1, label=f"IQR upper limit ({upper:.0f})")
+    plt.legend()
+    plt.title(f"Fare outliers ({len(out)} passengers above the IQR limit)")
+    save("fare_outliers.png")
+
+
 def embarked(df):
     bar_rate(df, "Embarked", "Survival by port (C=Cherbourg, Q=Queenstown, S=Southampton)",
              "survival_by_port.png", order=["C", "Q", "S"])
@@ -145,6 +169,9 @@ def main():
 
     print("\n--- fare ---")
     fare(df)
+
+    print("\n--- fare outliers ---")
+    fare_outliers(df)
 
     print("\n--- port ---")
     embarked(df)
